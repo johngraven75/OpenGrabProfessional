@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opengrabprofessional"
+version = "1.0.0"
+description = "A professional media downloader tool."
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "yt-dlp>=2024.4.9",
+    "beautifulsoup4",
+    "requests",
+]
+
+[project.scripts]
+opengrab = "opengrabprofessional:main"
+
+[tool.setuptools]
+package-dir = {opengrabprofessional = "src"}
+packages = ["opengrabprofessional"]
+
+[tool.setuptools.package-data]
+opengrabprofessional = ["*.txt", "*.md", "*.json"]
