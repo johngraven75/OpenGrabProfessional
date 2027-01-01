@@ -1,0 +1,49 @@
+name: Build and release OpenGrab Professional
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the app and run the tests
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pytest
+          python -m pytest tests/ -q
+
+      - name: Build the .deb package
+        run: bash packaging/build-deb.sh
+
+      - name: Upload the .deb as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opengrabprofessional-deb
+          path: dist/*.deb
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 '^Version:' packaging/DEBIAN/control | awk '{print $2}')
+          TAG="v$VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.deb --clobber
+          else
+            gh release create "$TAG" dist/*.deb --title "OpenGrab Professional $TAG" --notes "OpenGrab Professional $TAG - Linux .deb package built by GitHub Actions from this repository."
+          fi
