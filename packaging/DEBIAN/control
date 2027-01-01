@@ -1,0 +1,11 @@
+Package: opengrabprofessional
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: all
+Maintainer: Johnathan LeCorn
+Depends: python3 (>= 3.10), python3-tk, yt-dlp
+Description: OpenGrab Professional media downloader
+ A desktop downloader built on yt-dlp with a Tkinter interface,
+ download queue, history and persistent settings. For media the
+ user owns or that is openly licensed / download-permitted.

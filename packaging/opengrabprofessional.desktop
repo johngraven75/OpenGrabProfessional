@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=OpenGrab Professional
+Comment=Download media you own or that is openly licensed
+Exec=opengrab
+Terminal=false
+Type=Application
+Categories=Network;AudioVideo;
