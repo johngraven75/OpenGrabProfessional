@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-linux:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
@@ -36,6 +36,51 @@ jobs:
           name: opengrabprofessional-deb
           path: dist/*.deb
 
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the app and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pyinstaller
+
+      - name: Build the Windows app
+        run: pyinstaller packaging\windows\OpenGrabProfessional.spec --noconfirm
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile the Windows installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\windows\installer.iss'
+
+      - name: Upload the installer as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opengrabprofessional-windows-setup
+          path: dist/OpenGrabProfessional-Setup-*.exe
+
+  release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download the built packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: opengrabprofessional-*
+          merge-multiple: true
+          path: release-assets
+
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,7 +88,7 @@ jobs:
           VERSION=$(grep -m1 '^Version:' packaging/DEBIAN/control | awk '{print $2}')
           TAG="v$VERSION"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.deb --clobber
+            gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" dist/*.deb --title "OpenGrab Professional $TAG" --notes "OpenGrab Professional $TAG - Linux .deb package built by GitHub Actions from this repository."
+            gh release create "$TAG" release-assets/* --title "OpenGrab Professional $TAG" --notes "OpenGrab Professional $TAG - Linux .deb and Windows installer, built by GitHub Actions from this repository."
           fi
